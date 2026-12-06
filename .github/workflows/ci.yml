@@ -21,13 +21,23 @@ jobs:
         run: npm test
       - name: Eval prompt assembly (dry — no model calls)
         run: npm run eval:dry
-      - name: Verify installer assembles bundles
+      - name: Verify installers assemble bundles
         run: |
-          export CLAUDE_SKILLS_DIR="$RUNNER_TEMP/.claude/skills"
-          export CLAUDE_COMMANDS_DIR="$RUNNER_TEMP/.claude/commands"
-          export CODEX_SKILLS_DIR="$RUNNER_TEMP/.codex/skills"
+          export CLAUDE_SKILLS_DIR="$RUNNER_TEMP/cli/.claude/skills"
+          export CLAUDE_COMMANDS_DIR="$RUNNER_TEMP/cli/.claude/commands"
+          export CODEX_SKILLS_DIR="$RUNNER_TEMP/cli/.codex/skills"
           node bin/cli.mjs install all
           test -f "$CLAUDE_SKILLS_DIR/shadow-tutor/METHODOLOGY.md"
+          test -f "$CLAUDE_COMMANDS_DIR/shadow-tutor.md"
+          test -f "$CODEX_SKILLS_DIR/shadow-tutor/SKILL.md"
+          test -f "$CODEX_SKILLS_DIR/shadow-tutor/scripts/knowledge.mjs"
+
+          export CLAUDE_SKILLS_DIR="$RUNNER_TEMP/sh/.claude/skills"
+          export CLAUDE_COMMANDS_DIR="$RUNNER_TEMP/sh/.claude/commands"
+          export CODEX_SKILLS_DIR="$RUNNER_TEMP/sh/.codex/skills"
+          ./install.sh all
+          test -f "$CLAUDE_SKILLS_DIR/shadow-tutor/METHODOLOGY.md"
+          test -f "$CLAUDE_COMMANDS_DIR/shadow-tutor.md"
           test -f "$CODEX_SKILLS_DIR/shadow-tutor/SKILL.md"
           test -f "$CODEX_SKILLS_DIR/shadow-tutor/scripts/knowledge.mjs"
       - name: Plugin layout is in sync with sources

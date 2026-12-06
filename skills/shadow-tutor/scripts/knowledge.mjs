@@ -39,11 +39,15 @@ function load() {
   }
 }
 
+function isPlainObject(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
 // ---- validation: the model may write garbage; this is the only line of defense ----
 function validateProfile(p) {
-  if (typeof p !== "object" || p === null) throw new Error("profile must be an object");
+  if (!isPlainObject(p)) throw new Error("profile must be an object");
   if (p.version !== SCHEMA_VERSION) throw new Error(`version must be ${SCHEMA_VERSION}`);
-  if (typeof p.concepts !== "object" || p.concepts === null) throw new Error("concepts must be an object");
+  if (!isPlainObject(p.concepts)) throw new Error("concepts must be an object");
   for (const [id, c] of Object.entries(p.concepts)) validateConcept(id, c);
   return p;
 }
@@ -94,7 +98,7 @@ function cmdInit(raw, force) {
 
 function cmdUpdate(raw) {
   const incoming = parseArg(raw, "update");
-  if (typeof incoming.concepts !== "object" || incoming.concepts === null)
+  if (!isPlainObject(incoming) || !isPlainObject(incoming.concepts))
     throw new Error("update input must contain a concepts object");
   const p = load();
   let n = 0;
@@ -108,9 +112,13 @@ function cmdUpdate(raw) {
 
 function cmdValidate(raw) {
   const incoming = parseArg(raw, "validate");
+  if (!isPlainObject(incoming)) throw new Error("validate input must be an object");
   // supports validating either a whole profile or a bag of concepts
   if (incoming.version != null) validateProfile(incoming);
-  else for (const [id, c] of Object.entries(incoming.concepts ?? {})) validateConcept(id, normalizeConcept(c));
+  else {
+    if (!isPlainObject(incoming.concepts)) throw new Error("validate input must contain a concepts object");
+    for (const [id, c] of Object.entries(incoming.concepts)) validateConcept(id, normalizeConcept(c));
+  }
   process.stdout.write("OK: valid.\n");
 }
 

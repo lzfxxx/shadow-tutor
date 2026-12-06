@@ -50,8 +50,13 @@ function installCodex() {
 function install(which) {
   if (which === "cc" || which === "claude") installCC();
   else if (which === "codex") installCodex();
-  else { installCC(); installCodex(); }
-  console.log('Done. Invoke with /shadow-tutor (or just say "review what we just did").');
+  else if (which === "all") { installCC(); installCodex(); }
+  else {
+    console.error(`Unknown install target: ${which}. Expected cc, codex, or all.`);
+    process.exitCode = 2;
+    return;
+  }
+  console.log('Done. Invoke with /shadow-tutor (or say "what should I learn from this?").');
 }
 
 // ---------- build (Claude Code plugin layout) ----------

@@ -16,8 +16,8 @@
 // Usage:
 //   node eval/run-eval.mjs                 # auto-detect provider, run all fixtures
 //   node eval/run-eval.mjs --provider codex
-//   node eval/run-eval.mjs --dry           # assemble stage-1 prompts only, no model calls
-//   node eval/run-eval.mjs --only useMemo
+//   node eval/run-eval.mjs --dry           # assemble prompts only, no model calls
+//   node eval/run-eval.mjs --only react    # run fixtures whose filename includes "react"
 
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
@@ -32,7 +32,10 @@ const argv = process.argv.slice(2);
 const opt = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 const has = (name) => argv.includes(name);
 const DRY = has("--dry");
+const HELP = has("--help") || has("-h");
 const ONLY = opt("--only");
+const VALID_PROVIDERS = ["claude", "codex"];
+const PASS_THRESHOLD = 13;
 let PROVIDER = opt("--provider"); // claude | codex | undefined(auto)
 
 const METHODOLOGY = readFileSync(join(REPO, "skills", "shadow-tutor", "METHODOLOGY.md"), "utf8");
@@ -145,28 +148,52 @@ ${transcript}
 Output only the JSON object required at the end of the rubric, nothing else.`;
 }
 
-function collectFixtures() {
+function collectFixtures({ ignoreFilter = false } = {}) {
   const files = [];
   for (const d of ["cc", "codex"].map((x) => join(HERE, "fixtures", x))) {
     if (!existsSync(d)) continue;
-    for (const f of readdirSync(d)) {
+    for (const f of readdirSync(d).sort()) {
       if (!/\.(md|txt)$/.test(f)) continue;
-      if (ONLY && !f.includes(ONLY)) continue;
+      if (!ignoreFilter && ONLY && !f.includes(ONLY)) continue;
       files.push(join(d, f));
     }
   }
   return files;
 }
 
+function printUsage() {
+  console.log("Shadow Tutor teaching-quality eval harness (simulated-student dialogue)");
+  console.log("");
+  console.log("Usage:");
+  console.log("  node eval/run-eval.mjs [--provider claude|codex] [--only <substr>] [--dry]");
+}
+
 function main() {
+  if (HELP) {
+    printUsage();
+    return;
+  }
+  if (PROVIDER && !VALID_PROVIDERS.includes(PROVIDER)) {
+    console.error(`Unknown provider: ${PROVIDER}. Expected one of: ${VALID_PROVIDERS.join(", ")}.`);
+    process.exitCode = 2;
+    return;
+  }
   const fixtures = collectFixtures();
   const provider = detectProvider();
   console.log(`Shadow Tutor eval (simulated student) — provider=${provider ?? "(none)"}${DRY ? " [dry]" : ""}, fixtures=${fixtures.length}`);
   if (fixtures.length === 0) {
-    console.log("No fixtures. Put recorded sessions (.md) in eval/fixtures/{cc,codex}/. See that dir's README.");
+    if (ONLY) {
+      const avail = collectFixtures({ ignoreFilter: true }).map((f) => basename(f)).join(", ");
+      console.error(`No fixtures matched --only "${ONLY}". Available: ${avail || "(none)"}`);
+      process.exitCode = 2;
+    } else {
+      console.log("No fixtures. Put recorded sessions (.md) in eval/fixtures/{cc,codex}/. See that dir's README.");
+    }
     return;
   }
-  if (!provider && !DRY) console.log("No claude / codex CLI detected. Use --dry, or install one and re-run.");
+  if (!provider && !DRY) {
+    console.log("No claude / codex CLI detected. Use --dry, or install one and re-run.");
+  }
   mkdirSync(OUT, { recursive: true });
 
   const rows = [];
@@ -177,7 +204,22 @@ function main() {
 
     const predictPrompt = buildPredictPrompt(fixture);
     writeFileSync(join(OUT, `${name}.1-predict-prompt.txt`), predictPrompt);
-    if (DRY || !provider) { console.log("  wrote predict-prompt (dry)"); rows.push({ name, total: null, verdict: "dry" }); continue; }
+    if (DRY || !provider) {
+      // Verify all four dialogue-stage prompt templates assemble cleanly offline.
+      const sampleTranscript = "TUTOR:\n<predict>\n\nLEARNER:\n<answer>\n\nTUTOR:\n<reveal>";
+      for (const stage of [
+        buildStudentPrompt(fixture, "<predict>"),
+        buildRevealPrompt(fixture, "<predict>", "<answer>"),
+        buildJudgePrompt(fixture, sampleTranscript),
+      ]) {
+        if (!stage || !stage.includes(fixture.slice(0, 20))) {
+          throw new Error(`Dry prompt assembly check failed for ${name}`);
+        }
+      }
+      console.log("  wrote predict-prompt + checked 4-stage assembly (dry)");
+      rows.push({ name, total: null, verdict: "dry" });
+      continue;
+    }
 
     const predictTurn = runLLM(predictPrompt, { label: `${name}:predict` });
     if (!predictTurn) { rows.push({ name, total: null, verdict: "no-predict" }); continue; }
@@ -203,6 +245,13 @@ function main() {
   if (scored.length) {
     const avg = scored.reduce((a, r) => a + r.total, 0) / scored.length;
     console.log(`  average: ${avg.toFixed(1)}/16 (${scored.length} fixture(s))  artifacts in eval/out/`);
+  }
+  if (!DRY && provider) {
+    const failed = rows.filter((r) => typeof r.total !== "number" || r.total < PASS_THRESHOLD);
+    if (failed.length) {
+      console.error(`\nEval gate failed: ${failed.length} fixture(s) errored or scored below ${PASS_THRESHOLD}/16.`);
+      process.exitCode = 1;
+    }
   }
 }
 

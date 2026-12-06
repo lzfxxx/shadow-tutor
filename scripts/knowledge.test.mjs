@@ -18,6 +18,7 @@ function run(args, { input } = {}) {
     env: { ...process.env, HOME, USERPROFILE: HOME },
     input,
     encoding: "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
   });
 }
 function runFail(args) {
@@ -50,6 +51,20 @@ test("validate rejects out-of-range confidence", () => {
   const e = runFail(["validate", '{"concepts":{"x":{"state":"learning","confidence":9}}}']);
   assert.ok(e);
   assert.match(e.stderr, /confidence must be 0\.\.1/);
+});
+
+test("validate rejects missing or non-object concepts", () => {
+  const e1 = runFail(["validate", "{}"]);
+  assert.ok(e1);
+  assert.match(e1.stderr, /concepts object/);
+
+  const e2 = runFail(["validate", '{"concepts":"bad"}']);
+  assert.ok(e2);
+  assert.match(e2.stderr, /concepts object/);
+
+  const e3 = runFail(["validate", '{"concepts":{"bad id!":{"state":"learning","confidence":0.5}}}']);
+  assert.ok(e3);
+  assert.match(e3.stderr, /invalid concept id/);
 });
 
 test("update merges and persists a concept", () => {
