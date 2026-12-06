@@ -51,6 +51,8 @@ AI 编程工具让你做出**能跑**但**不理解**的东西。学习发生在
 
 ## 长什么样
 
+![Shadow Tutor 演示：先预测再揭晓](./docs/demo.gif)
+
 来自一份[真实会话记录](./examples/sample-session.md)（eval harness 实跑产出，rubric 评分 15/16）：
 
 > **导师：** 这是我在你 `ProductList` 里做的一个决定：

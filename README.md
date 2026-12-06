@@ -57,6 +57,8 @@ One point, one screen, no grading, no guilt — it's a help tool for developers 
 
 ## What it looks like
 
+![Shadow Tutor demo: predict before reveal](./docs/demo.gif)
+
 From a [real session transcript](./examples/sample-session.md) (produced by the eval harness, scored 15/16 by the rubric):
 
 > **Tutor:** Here's a call I made in your `ProductList`:
