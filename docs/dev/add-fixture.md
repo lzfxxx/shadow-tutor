@@ -19,7 +19,7 @@ Turn a raw recorded session into a clean eval fixture that strengthens the regre
 2. Write it in the structure of `eval/fixtures/cc/react-search-filter.md`.
 3. Ensure the fixture **mixes signal and noise** — genuinely teachable points alongside boilerplate — so it actually tests the methodology's selectivity. If the session was trivially all-known or all-boilerplate, say so; it may not be a useful fixture.
 4. Save to `eval/fixtures/cc/` or `eval/fixtures/codex/` with a descriptive kebab-case filename.
-5. Run `npm run eval:dry` to confirm it's picked up, then (if quota available) `npm run eval --only <name>` to sanity-check it produces a sensible exchange.
+5. Run `npm run eval:dry` to confirm it is picked up, then (if quota is available) `npm run eval -- --only <name>` to confirm it produces a sensible exchange.
 
 **Output:** the new fixture file + a one-line note on what teachable points it's meant to exercise.
 

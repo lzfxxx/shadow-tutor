@@ -15,7 +15,7 @@ Each fixture is a markdown file describing **one real coding session**: the user
 
 - **Mix in noise**: include both genuinely teachable points (non-obvious decisions, easy mistakes) and not-worth-teaching boilerplate (imports, JSX wrapping). That's what tests whether the methodology "selects precisely."
 - **Keep the "why" and "what was rejected"**: this is where it differs from a plain diff summary.
-- **Note whether there are tests**: determines whether `fill-the-faded-blank` can be graded by running tests.
-- Cover varied difficulty/languages/frameworks — don't make everything React.
+- **Note whether there are tests**: determines whether the optional LOCK exercise can run the project's test suite for real feedback.
+- Cover varied difficulty, languages, and frameworks so the regression set is not React-only.
 
-`react-search-filter.md` is a hand-written example, enough to exercise the harness; for real regression, replace it with actual recorded sessions as soon as possible.
+The three current fixtures (`react-search-filter.md`, `python-async-gather.md`, `django-orm-n-plus-one.md`) are hand-written realistic seed sessions, enough to exercise the eval harness across three domains. Real recorded sessions are welcome to replace or expand them.

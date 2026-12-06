@@ -1,10 +1,18 @@
-# Example: two real Shadow Tutor exchanges
+# Example exchanges: React, Python asyncio, and Django ORM
 
-> These are **unedited transcripts produced by the eval harness** (`npm run eval`): the tutor runs on a recorded session, a simulated junior developer answers the PREDICT question imperfectly, and the tutor reveals tailored to that answer. A judge scored them 15/16 (React) and 16/16 (Python) against [the rubric](../eval/rubric.md). Honest framing: the "learner" here is itself an LLM playing a junior — these show the *shape* of the exchange, not proof of human learning. Regenerate your own with `npm run eval`.
+> These are **unedited transcripts produced by `npm run eval`** on the three hand-written realistic seed fixtures under `eval/fixtures/`. In each run, the tutor runs on the session record, a simulated junior developer answers the PREDICT question imperfectly, the tutor reveals tailored to that answer, and an LLM judge scores the full dialogue against [the rubric](../eval/rubric.md).
+>
+> **Honest framing:** the learner and judge are both LLMs, and the fixtures are hand-written seed sessions. These transcripts demonstrate the *shape* of the predict-before-reveal exchange, not proof of human learning. Regenerate your own with `npm run eval`.
+
+| Fixture | Domain | Total | Verdict | Only deduction |
+|---|---|---|---|---|
+| `react-search-filter.md` | React (`useMemo` deps) | **15/16** | pass | Illusion-breaking (1/2): learner already guessed most of the mechanism |
+| `python-async-gather.md` | Python (`asyncio.gather`) | **16/16** | pass | None |
+| `django-orm-n-plus-one.md` | Django ORM (`select_related`) | **15/16** | pass | Brevity (1/2): final turn stacked a fill-the-blank and a curveball |
 
 ---
 
-## Exchange 1 — React: the dependency array (session: adding search filtering)
+## Exchange 1 — React: the dependency array (15/16)
 
 **TUTOR:**
 
@@ -50,7 +58,7 @@ A minute ago "both deps" was a rule you'd been handed; now you can see the preci
 
 ---
 
-## Exchange 2 — Python: what `asyncio.gather` actually guarantees
+## Exchange 2 — Python: what `asyncio.gather` actually guarantees (16/16)
 
 **TUTOR:**
 
@@ -89,3 +97,45 @@ return await asyncio.________(*(fetch(uid) for uid in user_ids))
 One word. If you write it, I'd run your `test_get_users.py` (it asserts input-order alignment) and tell you exactly what passed. Or just take the explanation — your call.
 
 A minute ago `gather` was "fires them all at once, faster." Now you can see the second guarantee riding along inside it — order is by position, not arrival — and you know the one swap (`as_completed`) that throws that guarantee away. That second part is the judgment, not the syntax.
+
+---
+
+## Exchange 3 — Django ORM: why `select_related` cannot go reverse (15/16)
+
+**TUTOR:**
+
+You took your posts page from 51 queries down to 1 with a single line — nice. Before I explain anything, I want to put you on the spot for a second, because the *why* here is more interesting than the result.
+
+Here's the line that did it:
+
+```python
+posts = Post.objects.select_related("author")
+```
+
+Django actually gives you two tools that look interchangeable: `select_related` and `prefetch_related`. You reached for `select_related`.
+
+**My question:** why that one and not `prefetch_related`? What's actually different about how each one goes and gets the data — and can you picture a case where picking the wrong one either wouldn't have helped at all, or would've *added* a query instead of removing 50?
+
+One line is plenty. And "no idea" is a perfectly good answer — just take a real guess first.
+
+**LEARNER:**
+
+Honestly? My gut says `select_related` because the author is a ForeignKey — one post, one author — and I had a vague memory that `select_related` is the "right" one for that direction. I think it does a JOIN so everything comes back in one query, whereas `prefetch_related` fires a second query and stitches it together in Python.
+
+Where I get fuzzy is the "wrong one" case — I'd guess if I'd used `prefetch_related` here it still would've worked but maybe cost me 2 queries instead of 1? And I genuinely don't know when you'd be *forced* to use prefetch... something about many-to-many or going the reverse direction, but I couldn't tell you why a JOIN doesn't work there. So, partial guess, but the second half is mostly "no idea."
+
+**TUTOR:**
+
+You've got more than half of this nailed. The mechanism is exactly right: `select_related` = one SQL JOIN, `prefetch_related` = a second query stitched together in Python. And your "wrong one" instinct is correct too — `prefetch_related("author")` here would've worked but cost you 2 queries instead of 1. That half is solid; no notes.
+
+The real gap is *why* a JOIN can't go the reverse/many-to-many direction — and it's not that it's forbidden, it's that it'd be worse. A forward FK is many-posts → one-author, so the JOIN keeps **one row per post** and just glues the author's columns onto each. Cardinality stays flat — perfect for a single query. Now flip it: one author → many posts. A JOIN there returns one row *per post*, repeating that author's columns once for every post they wrote (and M2M multiplies even harder — the classic "JOIN explosion"). To hand you "one author + a list of their posts," Django would have to de-duplicate all that in Python anyway. So it skips the JOIN *on purpose*: it fires `... WHERE author_id IN (...)` and assembles the lists in Python. The second query isn't a limitation — it's the escape hatch from row multiplication.
+
+**Want to lock it in?** I'd blank the line in your own view:
+
+```python
+posts = Post.objects.____________("author")
+```
+
+You fill it, and I'd run your `assertNumQueries(1)` test to confirm. For a curveball: tell me what you'd chain if the page *also* listed each post's tags (a many-to-many) — and whether the query count would still be 1. (That second part is the thing you just learned, in disguise.)
+
+Either way — a minute ago you had "a vague memory that select_related is the right one." Now you can look at *any* related-field access, picture the row shape it produces, and pick the tool before you write it. That's the part that generalizes past Django.

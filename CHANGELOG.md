@@ -7,7 +7,18 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
-- Predict-before-reveal demo GIF (`docs/demo.gif`) embedded in `README.md` and `README.zh-CN.md`.
+- Predict-before-reveal demo GIF (`docs/demo.gif`) embedded above the fold in `README.md` and `README.zh-CN.md`.
+- Third unedited eval transcript (Django ORM `select_related`, 15/16) and per-fixture rubric breakdown in `examples/sample-session.md`.
+- Repo-level automated test suite (`scripts/repo.test.mjs`) covering `bin/cli.mjs`, `install.sh`, `eval/run-eval.mjs --dry`, `SKILL.md` frontmatter, `plugins/` sync, `taxonomy.yaml` validation, and `docs/demo.gif`.
+
+### Changed
+- Aligned `README.md` and `README.zh-CN.md` (badges with live npm link, demo above the fold, honest seed-fixture framing, roadmap parity, and fixed `--only react` eval command).
+- Translated `install.sh` to English to match `AGENTS.md` and `bin/cli.mjs`, and added it to CI checks.
+- Hardened `bin/cli.mjs` (reject unknown install targets with exit code 2), `skills/shadow-tutor/scripts/knowledge.mjs` (`validate` rejects missing/non-object `concepts`), and `eval/run-eval.mjs` (`--help`, `--provider` validation, non-zero exit on unmatched `--only` or sub-threshold eval scores, and 4-stage dry-run prompt checks).
+- Updated `.github/workflows/codex-review.yml`, `eval/fixtures/README.md`, `docs/dev/add-fixture.md`, and `.github/ISSUE_TEMPLATE/fixture-request.yml` to match the v0.2.0 predict-before-reveal methodology.
+
+### Removed
+- Stale internal grant draft (`docs/APPLICATION.md`).
 
 ## [0.2.0] — 2026-06-11
 

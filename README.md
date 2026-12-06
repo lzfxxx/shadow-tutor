@@ -1,12 +1,16 @@
 # Shadow Tutor
 
-> The AI just wrote code that works — but could *you* explain it? Shadow Tutor runs **inside your own Claude Code or Codex session**: after a chunk of AI-assisted work, it picks the **one load-bearing decision** you most likely can't explain, makes you **predict why before it reveals**, then teaches the why — including the alternative the AI rejected — on your own code.
+> The AI just wrote code that works, but could *you* explain it? Shadow Tutor runs **inside your own coding agent session** (Claude Code, Codex, or any agent supporting the open `SKILL.md` format). After a chunk of AI-assisted work, it picks the **one load-bearing decision** you most likely cannot explain, asks you to **predict why before it reveals**, then teaches the why (including the alternative the AI rejected) on your own code.
 
 [![CI](https://github.com/lzfxxx/shadow-tutor/actions/workflows/ci.yml/badge.svg)](https://github.com/lzfxxx/shadow-tutor/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/shadow-tutor)](https://www.npmjs.com/package/shadow-tutor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-![version](https://img.shields.io/badge/version-0.2.0-blue)
 
 [English](./README.md) · [中文](./README.zh-CN.md)
+
+![Shadow Tutor demo: predict before reveal](./docs/demo.gif)
+
+*Unedited transcript from the eval suite (React `useMemo`, scored 15/16). Read all three full transcripts across React, Python `asyncio`, and Django ORM in [examples/sample-session.md](./examples/sample-session.md).*
 
 ## Install
 
@@ -14,7 +18,7 @@
 npx skills add lzfxxx/shadow-tutor
 ```
 
-Then finish some real coding with your agent and type `/shadow-tutor` (or just say *"what should I learn from this?"*).
+Finish a piece of real coding with your agent, then type `/shadow-tutor` or say *"what should I learn from this?"*.
 
 <details>
 <summary>Other install options</summary>
@@ -27,7 +31,7 @@ Then finish some real coding with your agent and type `/shadow-tutor` (or just s
 # Codex skill-installer, straight from this repo
 #   $skill-installer https://github.com/lzfxxx/shadow-tutor
 
-# npx installer (installs into both Claude Code and Codex)
+# npm CLI installer (installs into Claude Code, Codex, or both)
 npx shadow-tutor install            # or: npx shadow-tutor install cc | codex
 
 # Clone and run the shell installer
@@ -38,28 +42,26 @@ git clone https://github.com/lzfxxx/shadow-tutor && cd shadow-tutor
 
 ## The problem
 
-AI coding agents let you ship things that *run* but that you don't *understand*. Learning happens in the **struggle**, and the AI removed the struggle. The result is an ability illusion and permanent dependence: the productive friction where skill is built has been optimized away.
+AI coding agents let you ship code that runs without understanding why it works. Learning happens in the struggle, and the agent removed the struggle. The result is an ability illusion and permanent dependence.
 
-Worse, reading the AI's explanation doesn't fix it — explanations slide off. What sticks is the moment you commit to a guess and discover you were wrong. Shadow Tutor engineers exactly that moment, **without destroying your productivity** (it's post-session and opt-in).
+Reading an AI explanation after the fact rarely fixes it, because explanations slide off. What sticks is committing to a guess and seeing where it breaks. Shadow Tutor creates that moment on demand, after the work is done, without slowing down your build loop.
 
 ## How it works
 
-You code with the AI as usual → reach a stopping point → `/shadow-tutor` → it:
+Code with your agent as usual, reach a stopping point, and invoke `/shadow-tutor`. The skill runs six steps:
 
-1. Reads your knowledge profile (`~/.shadow-tutor/knowledge.json`) to skip what you've already shown you know;
-2. Silently picks the **one** load-bearing decision from this session you most likely don't truly understand — a non-obvious choice, a silently-handled pitfall, never boilerplate;
-3. Shows you the actual line and asks you to **predict**: *why this, and what would break otherwise?* — then **waits**;
-4. **Reveals, tailored to your answer**: confirms the part you got, teaches the part you missed, and gives you the alternative the AI rejected and why — the judgment you can't get from docs;
-5. Offers an optional 60-second exercise on your own code (if your project has tests, it runs them for real feedback);
-6. Updates your profile, so the next review digs one level deeper instead of repeating itself.
+1. Reads your local knowledge profile (`~/.shadow-tutor/knowledge.json`) so it skips concepts you already know.
+2. Silently picks the **one** load-bearing decision from this session you most likely do not truly understand (a non-obvious choice or a pitfall handled quietly, never boilerplate).
+3. Shows you the actual line and asks you to **predict**: *why this, and what would break otherwise?* Then it waits.
+4. **Reveals tailored to your answer**: confirms the part you got, teaches the part you missed, and names the alternative the AI rejected and why.
+5. Offers an optional 60-second exercise on your own code. If the project has tests, it runs them for real feedback.
+6. Updates your profile so the next review digs one level deeper instead of repeating itself.
 
-One point, one screen, no grading, no guilt — it's a help tool for developers who want to grow, not an exam. "No idea" is a perfectly good answer: that's the illusion breaking in real time.
+One point, one screen, no grading, and no guilt. "No idea" is a good answer because it surfaces the gap right away.
 
-## What it looks like
+## Sample exchange
 
-![Shadow Tutor demo: predict before reveal](./docs/demo.gif)
-
-From a [real session transcript](./examples/sample-session.md) (produced by the eval harness, scored 15/16 by the rubric):
+Excerpt from [examples/sample-session.md](./examples/sample-session.md) (generated by `npm run eval` on the React seed fixture, scored 15/16):
 
 > **Tutor:** Here's a call I made in your `ProductList`:
 > ```tsx
@@ -70,64 +72,74 @@ From a [real session transcript](./examples/sample-session.md) (produced by the 
 > ```
 > Before I explain anything — the dependency array has **both** `products` and `query`. Why both? Specifically: if I'd written just `[query]`, the search would still *feel* like it works when you type. So what exactly would break, and when?
 >
-> **You:** *(commit to a guess — or say "no idea")*
+> **You:** *(commit to a guess, or say "no idea")*
 >
-> **Tutor:** *(reveals, aimed precisely at where your guess fell short — ending with:)* …Every dep you leave off is a value quietly frozen, waiting to bite.
+> **Tutor:** *(reveals, aimed directly at where your guess fell short, ending with:)* ...Every dep you leave off is a value quietly frozen, waiting to bite.
+
+See [examples/sample-session.md](./examples/sample-session.md) for all three full unedited transcripts (React `useMemo`, Python `asyncio.gather`, and Django ORM `select_related`).
 
 ## Why it's so simple
 
-When you invoke it in-session, the model **already has the whole session in context** — its own reasoning, every diff, every rejected option. No log parsing, no adapters, no external API, no separate quota: the review is generated in your current session on the subscription you already pay for. Claude Code and Codex use the identical skill format, so **one** `skills/shadow-tutor/` bundle serves both, zero fork.
+When you invoke Shadow Tutor in-session, the model already has the whole session in context: its own reasoning, every diff, and every rejected option. There is no log parser, no backend, no external API call, and no separate quota. The review runs inside your current session on the agent subscription you already use.
 
-The entire product is one high-quality teaching methodology ([`METHODOLOGY.md`](./skills/shadow-tutor/METHODOLOGY.md)) plus a per-user knowledge profile.
+Because `skills/shadow-tutor/` follows the open `SKILL.md` Agent Skills layout, one self-contained bundle works on Claude Code, Codex, and compatible agents with zero per-tool forks. The product is one teaching methodology ([`METHODOLOGY.md`](./skills/shadow-tutor/METHODOLOGY.md)) plus a guarded per-user knowledge profile.
 
 ## Repository layout
 
 ```
-skills/shadow-tutor/        # ★ the product — self-contained skill bundle (every installer copies this)
-  SKILL.md                  #   entry point: triggers + the predict-before-reveal contract
-  METHODOLOGY.md            #   the teaching methodology (change behavior here)
-  scripts/knowledge.mjs     #   knowledge-profile read/write/validate (guards against corruption)
-scripts/knowledge.test.mjs  # node:test suite (npm test)
-eval/                       # teaching-quality regression harness (the measure of success)
-  run-eval.mjs              #   simulated-student dialogue: predict → answer → reveal → judge
-  rubric.md                 #   what "taught well" means, in 8 scored dimensions
-  fixtures/{cc,codex}/      #   recorded sessions (React, Python asyncio, Django ORM)
-claude/commands/            # optional /shadow-tutor slash command for Claude Code
-plugins/ + .claude-plugin/  # generated Claude Code marketplace layout (node bin/cli.mjs build)
-bin/cli.mjs                 # cross-platform installer + plugin builder (npx shadow-tutor install)
-install.sh                  # shell installer
-docs/dev/                   # maintainer playbooks (eval regression gate, adding fixtures)
-taxonomy.yaml               # ~130 junior-concept seed (for profile aggregation)
+skills/shadow-tutor/        # Canonical self-contained skill bundle (copied verbatim by every installer)
+  SKILL.md                  #   Entry point: triggers and predict-before-reveal contract
+  METHODOLOGY.md            #   Teaching methodology (change review behavior here)
+  scripts/knowledge.mjs     #   Knowledge-profile read/write/validate CLI (guards against corruption)
+scripts/                    # node:test suites (npm test): knowledge profile, installers, eval dry-run, sync
+eval/                       # Teaching-quality regression suite
+  run-eval.mjs              #   Simulated-student dialogue runner: predict -> answer -> reveal -> judge
+  rubric.md                 #   8 scored dimensions (max 16, pass threshold >= 13)
+  fixtures/{cc,codex}/      #   Seed sessions (React, Python asyncio, Django ORM)
+claude/commands/            # Optional /shadow-tutor slash command for Claude Code
+plugins/ + .claude-plugin/  # Generated Claude Code marketplace layout (node bin/cli.mjs build)
+bin/cli.mjs                 # Cross-platform installer and plugin builder (npx shadow-tutor install)
+install.sh                  # POSIX shell installer (English, idempotent)
+examples/sample-session.md  # Full unedited transcripts and rubric scores across all 3 seed fixtures
+docs/dev/                   # Maintainer playbooks (eval regression gate, adding fixtures)
+taxonomy.yaml               # 139 junior-engineer concept seeds for profile aggregation
 ```
 
-## Development: iterating on teaching quality
+## Development: measuring teaching quality
 
-The one life-or-death question is **"does the exchange actually teach?"** The eval harness plays out a real dialogue per fixture — tutor asks the PREDICT question, a simulated imperfect student answers, the tutor reveals tailored to that answer, and a judge scores the whole exchange against [the rubric](./eval/rubric.md):
+The core question is whether the exchange actually teaches. The eval runner plays out a full dialogue per fixture: the tutor asks the PREDICT question, a simulated imperfect learner answers, the tutor reveals tailored to that answer, and a judge scores the transcript against [eval/rubric.md](./eval/rubric.md).
 
 ```bash
-npm test                 # unit tests for the knowledge profile
-npm run eval:dry         # assemble prompts only, no model calls (saves quota)
-npm run eval             # real run via claude -p / codex exec, then rubric scoring
-node eval/run-eval.mjs --only useMemo   # one fixture
+npm test                                # unit, installer, eval dry-run, and bundle-sync tests
+npm run eval:dry                        # assemble all 4 dialogue prompt stages offline (no model calls)
+npm run eval                            # run full dialogues via claude -p / codex exec and score them
+node eval/run-eval.mjs --only react     # run a single matching fixture
 ```
 
-Current scores: **15.3/16 average** across React / Python asyncio / Django ORM fixtures. (Honest limits: n=3, the student and judge are themselves LLMs — this measures the *shape* of the exchange, not human learning. Real signal needs real users; recorded-session fixtures welcome, see [CONTRIBUTING.md](./CONTRIBUTING.md).)
+| Seed fixture | Domain | Score | Verdict |
+|---|---|---:|---|
+| `react-search-filter.md` | React `useMemo` deps | 15/16 | pass |
+| `python-async-gather.md` | Python `asyncio.gather` | 16/16 | pass |
+| `django-orm-n-plus-one.md` | Django ORM `select_related` | 15/16 | pass |
+| **Average** | **3 domains** | **15.3/16** | **pass (>= 13)** |
 
-Edit `skills/shadow-tutor/METHODOLOGY.md`, re-run, and check the score didn't drop — that's the whole loop ([docs/dev/eval-regression.md](./docs/dev/eval-regression.md)).
+**Honest limits:** `n = 3`, the seed fixtures are hand-written realistic sessions, and both the simulated learner and the judge are LLMs. This measures the *shape* of the teaching exchange, not real human retention. Real signal needs real users and recorded sessions; fixture contributions are welcome (see [CONTRIBUTING.md](./CONTRIBUTING.md)).
+
+To iterate on the product, edit `skills/shadow-tutor/METHODOLOGY.md`, re-run `npm run eval`, confirm no fixture drops below 13/16 or regresses, then run `node bin/cli.mjs build` to keep `plugins/` in sync ([docs/dev/eval-regression.md](./docs/dev/eval-regression.md)).
 
 ## Design notes
 
-- **Predict-before-reveal is the product.** Explaining first throws away the only moment where learning happens — the gap between your committed guess and the truth. Every other choice (one point, one screen, evidence-bound) exists to protect that moment.
-- **In-session, hook-free.** Post-hoc learning needs no real-time mechanism; the skill rides your normal session. See `AGENTS.md` for the architecture rationale.
-- **Privacy.** Reviews and the knowledge profile live under `~/.shadow-tutor/` (not in your project), local by default. No network calls, no telemetry.
+- **Predict-before-reveal is the product.** Explaining first throws away the gap between the developer's committed guess and the truth. Every other rule (one point, one screen, evidence-bound) exists to protect that moment.
+- **In-session and hook-free.** Post-session learning needs no background daemon or hook pipeline. The skill rides your normal session. See [AGENTS.md](./AGENTS.md) for the repo rules and architecture contract.
+- **Local by default.** Reviews and the knowledge profile live under `~/.shadow-tutor/` outside your project. There are no network calls and no telemetry.
 
 ## Roadmap
 
-- **P1 — optional auto-trigger** (a SessionEnd hook / lightweight watcher) for users who want it, kept off the skill's critical path.
-- **P2 — richer LOCK exercises** (fix-the-injected-bug) + HTML rendering of reviews.
-- **P3 — deeper spaced recall** across sessions (today: a light "due concept" callback rides each invocation).
-- **P4 — independent analysis layer** (to mitigate self-review bias) / dashboard / multi-user.
+- **P1 — optional auto-trigger:** an opt-in SessionEnd hook or watcher, kept off the skill's critical path.
+- **P2 — richer LOCK exercises:** fix-the-injected-bug drills and local HTML review rendering.
+- **P3 — deeper spaced recall:** stronger cross-session recall beyond today's lightweight "due concept" callback.
+- **P4 — independent analysis:** an optional second-pass analyzer to reduce self-review bias.
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+MIT. See [LICENSE](./LICENSE).

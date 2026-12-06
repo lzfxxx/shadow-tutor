@@ -16,4 +16,4 @@ body:
       options:
         - label: Mixes genuinely teachable points with not-worth-teaching boilerplate
         - label: Preserves the AI's reasoning ("why" and "what it rejected")
-        - label: Notes whether the project has tests (for test-graded exercises)
+        - label: Notes whether the project has tests (for test-checked LOCK exercises)

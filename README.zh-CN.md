@@ -1,8 +1,16 @@
 # Shadow Tutor
 
-> AI 刚写的代码能跑——但**你**能解释它吗？Shadow Tutor 跑在**你自己的 Claude Code 或 Codex 会话里**：一段 AI 辅助编码结束后，它挑出**那一个**你大概率说不清的承重决策，**先逼你预测为什么，再揭晓**，然后在你自己的代码上把"为什么"教透——包括 AI 否决掉的那条路。
+> AI 刚写的代码能跑，但**你**能解释它吗？Shadow Tutor 运行在**你自己的编程 agent 会话里**（支持 Claude Code、Codex 及遵循开放 `SKILL.md` 规范的 agent）。一段 AI 辅助编码结束后，它挑出**那一个**你大概率说不清的承重决策，**先让你预测为什么，再揭晓**，然后在你自己的代码上把“为什么”讲透——包括 AI 当时否决的方案。
+
+[![CI](https://github.com/lzfxxx/shadow-tutor/actions/workflows/ci.yml/badge.svg)](https://github.com/lzfxxx/shadow-tutor/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/shadow-tutor)](https://www.npmjs.com/package/shadow-tutor)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 [English](./README.md) · [中文](./README.zh-CN.md)
+
+![Shadow Tutor 演示：先预测再揭晓](./docs/demo.gif)
+
+*eval 套件实跑产出的未剪辑记录（React `useMemo`，评分 15/16）。查看 React、Python `asyncio`、Django ORM 全部三份完整对话记录：[examples/sample-session.md](./examples/sample-session.md)。*
 
 ## 安装
 
@@ -10,7 +18,7 @@
 npx skills add lzfxxx/shadow-tutor
 ```
 
-然后正常跟 agent 写一段代码，敲 `/shadow-tutor`（或直接说"复盘一下我该学什么"）。
+正常和 agent 写完一段代码后，输入 `/shadow-tutor`（或直接说“复盘一下我该学什么”）。
 
 <details>
 <summary>其他安装方式</summary>
@@ -20,13 +28,13 @@ npx skills add lzfxxx/shadow-tutor
 #   /plugin marketplace add lzfxxx/shadow-tutor
 #   /plugin install shadow-tutor@shadow-tutor
 
-# Codex 内直接从仓库装
+# Codex 内直接从仓库安装
 #   $skill-installer https://github.com/lzfxxx/shadow-tutor
 
-# npx 安装器（同时装进 Claude Code 和 Codex）
+# npm CLI 安装器（安装到 Claude Code、Codex 或全部）
 npx shadow-tutor install            # 或 npx shadow-tutor install cc | codex
 
-# 克隆后跑安装脚本
+# 克隆仓库后运行 shell 安装脚本
 git clone https://github.com/lzfxxx/shadow-tutor && cd shadow-tutor
 ./install.sh                        # 或 ./install.sh cc | ./install.sh codex
 ```
@@ -34,26 +42,26 @@ git clone https://github.com/lzfxxx/shadow-tutor && cd shadow-tutor
 
 ## 问题
 
-AI 编程工具让你做出**能跑**但**不理解**的东西。学习发生在"挣扎"里，而 AI 把挣扎消除了——结果是能力幻觉 + 永久依赖。更糟的是，光看 AI 的解释治不了这个：解释看完就滑走了。真正留下来的，是你**先押了一个答案、然后发现自己错了**的那一刻。Shadow Tutor 制造的就是这一刻——而且不毁掉生产力（事后复盘、自愿触发）。
+AI 编程工具让你交付能跑的代码，却不必理解它为什么这样写。学习发生在挣扎里，而 agent 消除了挣扎，结果是能力幻觉和长期依赖。
+
+事后只看 AI 的解释也解决不了问题，因为看过的解释很快会滑走。真正能留下的，是你先押出一个判断、再发现它错在哪里的那一刻。Shadow Tutor 在编码告一段落后按需制造这一刻，不拖慢你的开发节奏。
 
 ## 怎么用
 
-正常和 AI 写代码 → 告一段落 → `/shadow-tutor` → 它会：
+正常和 AI 写代码，告一段落后调用 `/shadow-tutor`，它会执行六步：
 
-1. 读你的知识档案（`~/.shadow-tutor/knowledge.json`），跳过你已证明会的；
-2. 默默挑出这次会话里**那一个**你大概率没真懂的承重决策——非显然的选择、被悄悄处理掉的坑，永远不挑样板代码；
-3. 把那行真实代码摆给你，让你**先预测**：为什么这样写？换种写法会坏在哪？——然后**等你回答**；
-4. **按你的答案定制揭晓**：你答对的部分确认，答漏的部分补上，再给你 AI 当时否决的方案和否决理由——这是文档里学不到的判断力；
-5. 可选做一个 60 秒的小练习，就在你自己的代码上（项目有测试就真跑测试给反馈）；
-6. 更新你的档案，下次复盘往深一层挖，不重复教。
+1. 读取本地知识档案（`~/.shadow-tutor/knowledge.json`），跳过你已经掌握的概念。
+2. 默默挑出这次会话里**那一个**你大概率没真懂的承重决策（非显然的设计选择或被悄悄处理掉的坑，从不挑样板代码）。
+3. 把真实代码行摆给你，让你**先预测**：为什么这样写？换种写法会坏在哪？然后停下来等你回答。
+4. **按你的答案定制揭晓**：确认你答对的部分，补齐你漏掉的部分，并说明 AI 当时否决的方案与理由。
+5. 可选做一个 60 秒的小练习，直接改你自己的代码；如果项目有测试，就真跑测试给反馈。
+6. 更新知识档案，让下次复盘更深一层，不重复讲同一件事。
 
-一次一个点、一屏讲完、不打分、不施压——这是给想变强的开发者的帮助工具，不是考试。"不知道"是个好答案：那正是幻觉被当场戳破的瞬间。
+一次一个点、一屏讲完、不打分、不施压。“不知道”是很好的回答，因为它当场暴露了真正的盲区。
 
-## 长什么样
+## 对话示例
 
-![Shadow Tutor 演示：先预测再揭晓](./docs/demo.gif)
-
-来自一份[真实会话记录](./examples/sample-session.md)（eval harness 实跑产出，rubric 评分 15/16）：
+节选自 [examples/sample-session.md](./examples/sample-session.md)（`npm run eval` 在 React 种子 fixture 上实跑产出，rubric 评分 15/16）：
 
 > **导师：** 这是我在你 `ProductList` 里做的一个决定：
 > ```tsx
@@ -64,56 +72,74 @@ AI 编程工具让你做出**能跑**但**不理解**的东西。学习发生在
 > ```
 > 在我解释之前——依赖数组里 `products` 和 `query` **都有**。为什么要两个？具体点：如果只写 `[query]`，你打字时搜索*感觉上*照样能用。那到底会坏什么、什么时候坏？
 >
-> **你：**（押一个答案——或者说"不知道"）
+> **你：**（押一个答案，或者说“不知道”）
 >
-> **导师：**（精准对着你答案的缺口揭晓——最后一句是：）……依赖数组里每漏一个值，就有一个值被悄悄冻住，等着咬你。
+> **导师：**（精准对着你答案的缺口揭晓，最后一句是：）……依赖数组里每漏一个值，就有一个值被悄悄冻住，等着咬你。
+
+在 [examples/sample-session.md](./examples/sample-session.md) 查看全部三份未剪辑完整记录（React `useMemo`、Python `asyncio.gather`、Django ORM `select_related`）。
 
 ## 为什么能这么简单
 
-在会话里调用时，模型上下文里**已经装着这次会话的全部**——它自己的推理、每个 diff、每个被否决的选项。不需要解析日志、不需要适配器、不调外部 API、不花额外的钱：复盘就在你当前会话里生成，用你已付的订阅。Claude Code 和 Codex 的 skill 格式完全一致，所以**同一个** `skills/shadow-tutor/` bundle 两家通用，零分叉。
+在会话内调用 Shadow Tutor 时，模型上下文里已经包含这次会话的全部信息：它自己的推理过程、每一次 diff 以及被否决的方案。不需要解析日志，不需要后端服务，不调外部 API，也不消耗额外额度，直接复用你当前的 agent 订阅。
 
-整个产品 = 一份高质量教学方法论（[`METHODOLOGY.md`](./skills/shadow-tutor/METHODOLOGY.md)）+ 一个用户知识档案。
+因为 `skills/shadow-tutor/` 遵循开放的 `SKILL.md` Agent Skills 结构，同一份自包含 bundle 同时服务于 Claude Code、Codex 以及兼容的 agent，零分叉。整个产品就是一份教学方法论（[`METHODOLOGY.md`](./skills/shadow-tutor/METHODOLOGY.md)）加上一个带校验的本地知识档案。
 
 ## 仓库结构
 
 ```
-skills/shadow-tutor/        # ★ 产品本体——自包含 skill bundle（所有安装方式都整目录拷贝它）
-  SKILL.md                  #   入口：触发条件 + predict-before-reveal 契约
-  METHODOLOGY.md            #   教学方法论（改行为改这里）
-  scripts/knowledge.mjs     #   知识档案读写/校验（防写坏）
-scripts/knowledge.test.mjs  # 单测（npm test）
-eval/                       # 教学质量回归 harness（产品成败的度量）
-  run-eval.mjs              #   模拟学生对话：出题 → 作答 → 揭晓 → 评分
-  rubric.md                 #   "教得好"的 8 个维度
-  fixtures/{cc,codex}/      #   录制的会话（React、Python asyncio、Django ORM）
-claude/commands/            # 可选的 /shadow-tutor slash command（Claude Code）
+skills/shadow-tutor/        # 产品本体：自包含 skill bundle（所有安装方式原样拷贝）
+  SKILL.md                  #   入口：触发条件与 predict-before-reveal 契约
+  METHODOLOGY.md            #   教学方法论（调整复盘行为改这里）
+  scripts/knowledge.mjs     #   知识档案读写/校验 CLI（防止写坏 JSON）
+scripts/                    # node:test 测试套件（npm test）：知识档案、安装器、eval dry-run、同步校验
+eval/                       # 教学质量回归测试套件
+  run-eval.mjs              #   模拟学生对话 runner：出题 -> 作答 -> 揭晓 -> 评分
+  rubric.md                 #   8 个评分维度（满分 16，通过线 >= 13）
+  fixtures/{cc,codex}/      #   种子会话（React、Python asyncio、Django ORM）
+claude/commands/            # 可选的 Claude Code `/shadow-tutor` 斜杠命令
 plugins/ + .claude-plugin/  # 生成的 Claude Code 插件市场布局（node bin/cli.mjs build）
-bin/cli.mjs                 # 跨平台安装器 + 插件构建（npx shadow-tutor install）
-install.sh                  # shell 安装器
+bin/cli.mjs                 # 跨平台安装器与插件构建器（npx shadow-tutor install）
+install.sh                  # POSIX shell 安装脚本（英文、幂等）
+examples/sample-session.md  # 全部 3 个种子 fixture 的完整未剪辑对话与评分明细
 docs/dev/                   # 维护者手册（eval 回归门禁、添加 fixture）
-taxonomy.yaml               # ~130 初级概念种子
+taxonomy.yaml               # 139 个初级工程师概念种子，用于档案聚合
 ```
 
-## 开发：迭代教学质量
+## 开发：度量教学质量
 
-唯一的生死问题是**"这场对话到底教没教会"**。eval harness 对每个 fixture 真演一场对话——导师出预测题、模拟的不完美学生作答、导师按答案定制揭晓、judge 按 [rubric](./eval/rubric.md) 给整场对话打分：
+最核心的问题是“这场对话到底教没教会”。eval runner 会对每个 fixture 完整跑一轮对话：导师出预测题，模拟的不完美学习者作答，导师按答案定制揭晓，最后由评委按 [eval/rubric.md](./eval/rubric.md) 打分。
 
 ```bash
-npm test                 # 知识档案单测
-npm run eval:dry         # 只组装 prompt，不调模型（省额度）
-npm run eval             # 用 claude -p / codex exec 实跑 + rubric 打分
+npm test                                # 运行知识档案、安装器、eval dry-run 与同步检查测试
+npm run eval:dry                        # 离线组装全部 4 阶段 prompt（不调用模型）
+npm run eval                            # 通过 claude -p / codex exec 实跑并按 rubric 打分
+node eval/run-eval.mjs --only react     # 只跑匹配的单个 fixture
 ```
 
-当前分数：React / Python asyncio / Django ORM 三个 fixture **平均 15.3/16**。（诚实声明：n=3，学生和评委都是 LLM——这量的是对话的*形状*，不是真人学习效果。真实信号需要真实用户；欢迎贡献录制会话 fixture，见 [CONTRIBUTING.md](./CONTRIBUTING.md)。）
+| 种子 Fixture | 领域 | 得分 | 结论 |
+|---|---|---:|---|
+| `react-search-filter.md` | React `useMemo` 依赖数组 | 15/16 | pass |
+| `python-async-gather.md` | Python `asyncio.gather` | 16/16 | pass |
+| `django-orm-n-plus-one.md` | Django ORM `select_related` | 15/16 | pass |
+| **平均** | **3 个领域** | **15.3/16** | **pass (>= 13)** |
 
-改 `skills/shadow-tutor/METHODOLOGY.md`，重跑，确认分数没掉——开发循环就这一个（[docs/dev/eval-regression.md](./docs/dev/eval-regression.md)）。
+**诚实局限：** 当前 `n = 3`，三个种子 fixture 是手写的贴近真实场景的会话，模拟学习者和评委也都是 LLM。这度量的是教学对话的*形态*，不是真人长期留存效果。真实信号需要真实用户与真实录制会话；欢迎贡献 fixture（见 [CONTRIBUTING.md](./CONTRIBUTING.md)）。
+
+迭代流程：修改 `skills/shadow-tutor/METHODOLOGY.md`，重跑 `npm run eval` 确认所有 fixture 不低于 13/16 且无退化，然后运行 `node bin/cli.mjs build` 同步 `plugins/`（见 [docs/dev/eval-regression.md](./docs/dev/eval-regression.md)）。
 
 ## 设计笔记
 
-- **predict-before-reveal 就是产品。** 先解释等于扔掉了学习发生的唯一时刻——你押下的答案和真相之间的落差。其他所有规则（一个点、一屏、绑定真实证据）都是为了保护这个时刻。
-- **in-session、无 hook。** 事后学习不需要实时机制，skill 直接骑在你的正常会话上。架构理由见 `AGENTS.md`。
-- **隐私。** 复盘和知识档案都在 `~/.shadow-tutor/`（不进你的项目），默认本地。无网络调用、无遥测。
+- **先预测再揭晓就是产品本身。** 直接解释会丢掉学习发生的唯一时刻——你押下的判断与真相之间的落差。其他所有规则（一个点、一屏、绑定真实证据）都是为了守住这一刻。
+- **会话内运行、无 hook 依赖。** 事后复盘不需要常驻进程或复杂 hook，skill 直接搭在你的正常会话上。仓库规则与架构约定见 [AGENTS.md](./AGENTS.md)。
+- **默认本地隐私。** 复盘与知识档案保存在项目外的 `~/.shadow-tutor/`，无网络请求，无遥测。
+
+## 路线图
+
+- **P1 — 可选自动触发：** 提供可选的 SessionEnd hook 或轻量监听，不侵入核心路径。
+- **P2 — 更丰富的 LOCK 练习：** 注入缺陷修复练习与本地 HTML 复盘渲染。
+- **P3 — 更深的间隔回忆：** 在当前轻量“到期概念”回调基础上增强跨会话复习。
+- **P4 — 独立分析层：** 可选二次分析通道，降低模型自评偏差。
 
 ## 许可证
 
-MIT —— 见 [LICENSE](./LICENSE)。
+MIT。见 [LICENSE](./LICENSE)。
